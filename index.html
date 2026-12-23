@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sổ học tập hằng ngày</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#FFFAE0">
+<meta name="apple-mobile-web-app-title" content="Sổ nhỏ">
+<meta name="claude:search" content="Sổ tay hằng ngày để trống: tự thêm việc cần làm, đánh dấu đã xong, viết ghi chú và xem thống kê theo tháng. Phong cách pastel nhẹ nhàng như một cuốn planner.">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg1:#FFFAE0;--bg2:#FFFAE0;--card:#F0F7EA;--ink:#34492f;--soft:#546b4a;--line:#AAD480;--accent:#75C97F;--on:#173a1f;--mint:#75C97F;--tint:#FFFAE0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg1),var(--bg2));color:var(--ink);font:500 15px/1.6 Quicksand,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 14px 40px}
+h1{font:600 2.3rem 'Dancing Script',cursive;color:var(--accent);text-align:center;margin:4px 0 14px}
+h2{font-size:1.05rem;margin:0 0 8px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;border:1.5px solid var(--line);box-shadow:0 8px 30px #75C97F22}
+button,input,textarea{font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;min-width:0}
+button{cursor:pointer}
+button[aria-pressed=true],.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+.row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+#name{flex:1 1 180px}#min{width:92px}
+.task{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--line)}
+.task label{display:flex;gap:10px;align-items:center;flex:1;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+.task input{width:21px;height:21px;accent-color:var(--mint);flex:none}
+.task input:checked+span{color:var(--soft);text-decoration:line-through}
+.task button{border:0;padding:2px 9px;color:var(--soft)}
+textarea{width:100%;min-height:150px;border:0;border-radius:14px;background:var(--tint);padding:12px 14px;resize:vertical}
+progress{width:100%;height:9px;border:0;border-radius:9px;overflow:hidden;background:var(--line);accent-color:var(--mint);appearance:none}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--mint)}progress::-moz-progress-bar{background:var(--mint)}
+small,.muted{color:var(--soft)}
+.note{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--tint);border-radius:14px;padding:8px 12px;margin:6px 0}
+#bk{min-height:70px;font-size:12px}
+button{border-color:#AAD480}
+button[aria-pressed=true],.main{border-color:var(--accent)}
+#copy,#mk{background:#EEE59F;border-color:#EEE59F;color:#34492f}
+#prev,#next{background:#AAD480;color:#173a1f}
+.task button{border:0}
+h1,h2{color:#3d7a45}
+.card{border-top:6px solid #AAD480}
+</style>
+</head>
+<body>
+<main>
+<h1>Sổ nhỏ mỗi ngày</h1>
+<div class="row"><button id="tabD">Trang hôm nay</button><button id="tabM">Thống kê tháng</button></div>
+<div id="day">
+  <div class="card">
+    <div class="row"><button id="prev" aria-label="Ngày trước">‹</button><input type="date" id="date"><button id="next" aria-label="Ngày sau">›</button></div>
+    <h2 id="title" style="text-align:center"></h2>
+    <progress id="bar" max="1" value="0" aria-label="Tiến độ trong ngày"></progress><small id="count"></small>
+    <div id="tasks"></div>
+    <div class="row"><input id="name" placeholder="Việc cần làm" aria-label="Việc cần làm"><input id="min" type="number" min="0" placeholder="Phút" aria-label="Số phút"><button id="add" class="main">Thêm việc</button></div>
+    <div class="row"><button id="copy">Chép việc từ tuần trước</button></div>
+    <small id="msg" role="status"></small>
+  </div>
+  <div class="card"><h2>Ghi chú</h2><textarea id="note" aria-label="Ghi chú" placeholder="Hôm nay mình đã…"></textarea></div>
+</div>
+<div id="month" hidden>
+  <div class="card"><div class="row"><input type="month" id="mon"></div><div id="stats"></div></div>
+  <div class="card"><h2>Sao lưu</h2><small>Sổ chỉ lưu trên trình duyệt này. Hãy tạo bản sao lưu và chép ra nơi an toàn; dán lại vào ô để khôi phục.</small>
+    <textarea id="bk" aria-label="Bản sao lưu"></textarea>
+    <div class="row"><button id="mk">Tạo bản sao lưu</button><button id="rs">Khôi phục</button></div><small id="msg2" role="status"></small></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='so-trong';
+let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){$('msg').textContent='Trình duyệt không cho lưu. Hãy chép nội dung ra nơi khác.'}};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const shift=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const hm=m=>m<60?m+' phút':+(m/60).toFixed(1)+' giờ';
+let cur=iso(new Date());
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const entry=()=>db[cur]=db[cur]||{tasks:[],note:''};
+function render(){
+  const d=db[cur]||{tasks:[],note:''},done=d.tasks.filter(t=>t.done);
+  $('date').value=cur;$('msg').textContent='';
+  $('title').textContent=new Date(cur+'T12:00').toLocaleDateString('vi-VN',{weekday:'long',day:'numeric',month:'long'});
+  $('bar').value=d.tasks.length?done.length/d.tasks.length:0;
+  $('count').textContent=d.tasks.length?`Xong ${done.length}/${d.tasks.length} việc, ${hm(done.reduce((n,t)=>n+t.min,0))}`:'Trang còn trống. Thêm việc đầu tiên bên dưới.';
+  $('tasks').replaceChildren(...d.tasks.map((t,i)=>{
+    const row=el('div','','task'),l=el('label'),c=el('input'),x=el('button','✕');
+    c.type='checkbox';c.checked=t.done;c.onchange=()=>{t.done=c.checked;render();save()};
+    l.append(c,el('span',t.name+(t.min?` (${hm(t.min)})`:'')));
+    x.setAttribute('aria-label','Xóa '+t.name);x.onclick=()=>{d.tasks.splice(i,1);render();save()};
+    row.append(l,x);return row}));
+  $('note').value=d.note;
+}
+function add(){
+  const name=$('name').value.trim();if(!name)return $('name').focus();
+  entry().tasks.push({name,min:Math.max(0,+$('min').value||0),done:false});
+  $('name').value=$('min').value='';render();save();$('name').focus();
+}
+function stats(){
+  const m=$('mon').value,box=$('stats');box.replaceChildren();if(!m)return;
+  const keys=Object.keys(db).filter(k=>k.startsWith(m)).sort();
+  let total=0,done=0,min=0,days=0;const notes=[],list={};
+  for(const k of keys){
+    const d=db[k];if(d.note)notes.push(`Ngày ${+k.slice(8)}: ${d.note}`);
+    if(d.tasks.some(t=>t.done))days++;
+    for(const t of d.tasks){total++;const c=list[t.name]=list[t.name]||[0,0];c[1]++;if(t.done){done++;c[0]++;min+=t.min}}
+  }
+  if(!total&&!notes.length){box.append(el('p','Tháng này chưa có gì được ghi.','muted'));return}
+  const bar=(label,a,b)=>{const p=el('progress');p.max=b||1;p.value=a;box.append(el('div',`${label}: ${a}/${b}`),p)};
+  box.append(el('h2',`Hoàn thành ${total?Math.round(done/total*100):0}%`),el('p',`${days} ngày có việc hoàn thành, tổng ${hm(min)}.`,'muted'));
+  bar('Tất cả việc',done,total);
+  for(const n in list)bar(n,...list[n]);
+  if(notes.length)box.append(el('h2','Ghi chú trong tháng'),...notes.map(t=>el('div',t,'note')));
+}
+function show(m){$('day').hidden=m;$('month').hidden=!m;$('tabD').setAttribute('aria-pressed',!m);$('tabM').setAttribute('aria-pressed',m);m?stats():render()}
+$('add').onclick=add;
+$('name').onkeydown=$('min').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)add()};
+$('copy').onclick=()=>{
+  const old=db[shift(cur,-7)]?.tasks||[],have=(db[cur]?.tasks||[]).map(t=>t.name);
+  const fresh=old.filter(t=>!have.includes(t.name)).map(t=>({...t,done:false}));
+  if(fresh.length){entry().tasks.push(...fresh);render();save()}
+  $('msg').textContent=fresh.length?`Đã chép ${fresh.length} việc.`:'Không có việc mới để chép từ cùng thứ tuần trước.';
+};
+$('note').oninput=e=>{entry().note=e.target.value;save()};
+$('prev').onclick=()=>{cur=shift(cur,-1);render()};$('next').onclick=()=>{cur=shift(cur,1);render()};
+$('date').onchange=e=>{if(e.target.value){cur=e.target.value;render()}};
+$('tabD').onclick=()=>{cur=iso(new Date());show(false)};$('tabM').onclick=()=>show(true);
+$('mon').value=cur.slice(0,7);$('mon').onchange=stats;
+$('mk').onclick=()=>{$('bk').value=JSON.stringify(db);$('bk').select();$('msg2').textContent='Đã tạo, hãy chép lại.'};
+$('rs').onclick=()=>{try{
+  const x=JSON.parse($('bk').value);
+  if(!x||!Object.entries(x).every(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&Array.isArray(v.tasks)))throw 0;
+  Object.assign(db,x);save();stats();$('msg2').textContent='Đã khôi phục.';
+}catch(e){$('msg2').textContent='Đoạn dán vào không đúng định dạng sao lưu.'}};
+show(false);
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
